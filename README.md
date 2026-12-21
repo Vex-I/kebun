@@ -19,3 +19,13 @@ consider Weber-Penn Model, but I deem it too complex for such a simple app
 
 
 ## Usage
+Needs CMake, a C++20 compiler, and ncurses.
+
+```sh
+cmake -B build
+cmake --build build
+./build/kebun
+```
+
+See [docs/Usage.md](docs/Usage.md) for the controls. Your trees and settings
+are kept in `~/.kebun`.

@@ -12,6 +12,9 @@ Here is a list of global controls
 | `j` / `k` | Browse up and down.|
 | `q` | Quit. |
 
+The bottom line lists the keys for the tab you're on. When typing a name or a
+length, `Enter` saves and `Esc` cancels.
+
 ## Dashboard 
 Most of the controls are here, with the lists of your tracked activities,
 current active timer, and overview of your forest.

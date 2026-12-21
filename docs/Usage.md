@@ -21,8 +21,12 @@ current active timer, and overview of your forest.
 | `h` / `l` | Focus on the side list and controls. |
 | `j` / `k` | Browse the list or controls.|
 | `Enter` / `Space` | Pick the activity, or trigger the control. |
+| `a` | Add an activity. |
+| `r` | Rename the activity. |
+| `x` | Remove the activity. Trees grown for it keep its name. |
 
-The activity can only be changed while the timer is stopped. A tree is grown
+The activity can only be changed while the timer is stopped. Activities are
+saved to `~/.kebun/settings`. A tree is grown
 each time a session runs to completion.
 
 ## Forest

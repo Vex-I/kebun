@@ -9,10 +9,28 @@
 namespace fs = std::filesystem;
 
 // Empty if there is no home directory.
-static fs::path savePath() {
+static fs::path savePath(const char* name) {
     const char* home = std::getenv("HOME");
     if (!home || !*home) return {};
-    return fs::path(home) / ".kebun" / "trees";
+    return fs::path(home) / ".kebun" / name;
+}
+
+// Writes to a temporary file first, so that a crash can't leave half a file.
+static bool replaceFile(const fs::path& path, const std::string& content) {
+    if (path.empty()) return false;
+
+    std::error_code error;
+    fs::create_directories(path.parent_path(), error);
+
+    fs::path temporary = path;
+    temporary += ".tmp";
+    std::ofstream file(temporary, std::ios::trunc);
+    file << content;
+    file.close();
+    if (file.fail()) return false;
+
+    fs::rename(temporary, path, error);
+    return !error;
 }
 
 static bool parseTree(const std::string& line, SavedTree& tree) {
@@ -35,7 +53,7 @@ static bool parseTree(const std::string& line, SavedTree& tree) {
 
 std::vector<SavedTree> loadTrees() {
     std::vector<SavedTree> trees;
-    std::ifstream file(savePath());
+    std::ifstream file(savePath("trees"));
     std::string line;
     SavedTree tree;
     while (std::getline(file, line))
@@ -44,7 +62,7 @@ std::vector<SavedTree> loadTrees() {
 }
 
 bool saveTree(const Tree& tree) {
-    fs::path path = savePath();
+    fs::path path = savePath("trees");
     if (path.empty()) return false;
 
     std::error_code error; // opening the file fails anyway if this does
@@ -55,4 +73,38 @@ bool saveTree(const Tree& tree) {
          << tree.getActivity() << '\n';
     file.close();
     return !file.fail();
+}
+
+Settings loadSettings() {
+    Settings settings;
+    std::vector<std::string> activities;
+    std::size_t current = 0;
+
+    std::ifstream file(savePath("settings"));
+    std::string line;
+    while (std::getline(file, line)) {
+        std::size_t space = line.find(' ');
+        if (space == std::string::npos) continue;
+        std::string key = line.substr(0, space), value = line.substr(space + 1);
+
+        if (key == "activity" && !value.empty()) {
+            activities.push_back(value);
+        } else if (key == "current") {
+            std::from_chars(value.data(), value.data() + value.size(), current);
+        }
+    }
+
+    if (!activities.empty()) {
+        settings.activities = std::move(activities);
+        settings.current = current < settings.activities.size() ? current : 0;
+    }
+    return settings;
+}
+
+bool saveSettings(const Settings& settings) {
+    std::ostringstream content;
+    content << "current " << settings.current << '\n';
+    for (const auto& activity : settings.activities)
+        content << "activity " << activity << '\n';
+    return replaceFile(savePath("settings"), content.str());
 }

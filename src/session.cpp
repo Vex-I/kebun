@@ -27,14 +27,53 @@ static Cell findSpot(std::size_t index, std::uint32_t seed) {
             y * SPACING_Y + static_cast<int>(seed / 5 % 3)};
 }
 
-Session::Session() {
+Session::Session(): settings(loadSettings()) {
     for (const SavedTree& saved : loadTrees())
         trees.emplace_back(saved.species, saved.seed, saved.activity,
                            findSpot(trees.size(), saved.seed));
 }
 
+void Session::save() {
+    if (!saveSettings(settings)) notice = "Could not save settings to ~/.kebun.";
+}
+
+void Session::selectActivity(std::size_t index) {
+    if (!isIdle()) {
+        notice = "Stop the timer to switch activities.";
+        return;
+    }
+    settings.current = index;
+    save();
+}
+
+void Session::addActivity(const std::string& name) {
+    settings.activities.push_back(name);
+    save();
+}
+
+void Session::renameActivity(std::size_t index, const std::string& name) {
+    settings.activities[index] = name;
+    save();
+}
+
+void Session::removeActivity(std::size_t index) {
+    if (settings.activities.size() == 1) {
+        notice = "There has to be at least one activity.";
+        return;
+    }
+    if (index == settings.current && !isIdle()) {
+        notice = "Stop the timer to remove the current activity.";
+        return;
+    }
+
+    settings.activities.erase(settings.activities.begin() + index);
+    if (index < settings.current || settings.current == settings.activities.size())
+        --settings.current;
+    save();
+}
+
 void Session::toggle() {
-    if (timer.getState() == Timer::State::Idle) {
+    if (isIdle()) {
         std::size_t species = gen() % allSpecies().size();
         std::uint32_t seed = gen();
         sapling.emplace(species, seed, activity(), findSpot(trees.size(), seed));

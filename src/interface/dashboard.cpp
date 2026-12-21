@@ -20,7 +20,7 @@ namespace {
 
 void Dashboard::moveCursor(int n) {
     if (pane == Pane::Activities) {
-        int last = static_cast<int>(session.activities.size()) - 1;
+        int last = static_cast<int>(session.activities().size()) - 1;
         activityCursor = std::clamp(activityCursor + n, 0, last);
     } else {
         controlCursor = std::clamp(controlCursor + n, 0, CONTROL_COUNT - 1);
@@ -29,9 +29,7 @@ void Dashboard::moveCursor(int n) {
 
 void Dashboard::activate() {
     if (pane == Pane::Activities) {
-        // A session belongs to one activity, so no switching midway.
-        if (session.timer.getState() == Timer::State::Idle)
-            session.current = activityCursor;
+        session.selectActivity(activityCursor);
     } else if (controlCursor == 0) {
         session.toggle();
     } else {
@@ -39,7 +37,50 @@ void Dashboard::activate() {
     }
 }
 
+void Dashboard::handlePrompt(int key) {
+    if (prompt == Prompt::Remove) {
+        if (key == 'y') session.removeActivity(activityCursor);
+        prompt = Prompt::None;
+        moveCursor(0); // the list may be shorter now
+        return;
+    }
+
+    TextInput::Result result = input.handleInput(key);
+    if (result == TextInput::Result::Editing) return;
+    Prompt finished = prompt;
+    prompt = Prompt::None;
+    if (result == TextInput::Result::Cancelled || input.value().empty()) return;
+
+    if (finished == Prompt::Add) {
+        session.addActivity(input.value());
+        activityCursor = static_cast<int>(session.activities().size()) - 1;
+    } else if (finished == Prompt::Rename) {
+        session.renameActivity(activityCursor, input.value());
+    }
+}
+
 void Dashboard::handleInput(int key) {
+    if (prompt != Prompt::None) {
+        handlePrompt(key);
+        return;
+    }
+
+    if (pane == Pane::Activities) {
+        switch (key) {
+            case 'a':
+                prompt = Prompt::Add;
+                input.open("New activity");
+                return;
+            case 'r':
+                prompt = Prompt::Rename;
+                input.open("Rename to", session.activities()[activityCursor]);
+                return;
+            case 'x':
+                prompt = Prompt::Remove;
+                return;
+        }
+    }
+
     switch (key) {
         case 'h': case KEY_LEFT:  pane = Pane::Activities; break;
         case 'l': case KEY_RIGHT: pane = Pane::Controls; break;
@@ -50,8 +91,16 @@ void Dashboard::handleInput(int key) {
 }
 
 std::string Dashboard::hints() const {
+    switch (prompt) {
+        case Prompt::Add: case Prompt::Rename: return input.line();
+        case Prompt::Remove:
+            return "Remove " + session.activities()[activityCursor] +
+                   "? Trees keep their activity.  y yes  any other key no";
+        case Prompt::None: break;
+    }
+
     if (pane == Pane::Activities)
-        return "j/k move  Enter pick  l controls";
+        return "j/k move  Enter pick  a add  r rename  x remove  l controls";
     return "j/k move  Enter press  h activities";
 }
 
@@ -59,10 +108,10 @@ void Dashboard::drawActivities(WINDOW* window) const {
     bool focused = pane == Pane::Activities;
     drawFrame(window, "Activities", focused);
 
-    int count = static_cast<int>(session.activities.size());
+    int count = static_cast<int>(session.activities().size());
     for (int i = 0; i < count && i < getmaxy(window) - 2; ++i) {
-        bool active = i == static_cast<int>(session.current);
-        drawItem(window, i + 1, (active ? "* " : "  ") + session.activities[i],
+        bool active = i == static_cast<int>(session.current());
+        drawItem(window, i + 1, (active ? "* " : "  ") + session.activities()[i],
                  focused && i == activityCursor);
     }
 }

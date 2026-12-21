@@ -4,6 +4,7 @@
 #include <random>
 #include <string>
 #include <vector>
+#include "storage.hpp"
 #include "timer.hpp"
 #include "tree.hpp"
 
@@ -11,16 +12,24 @@
 // so far. This is what actually gets storred.
 struct Session {
     Timer timer{std::chrono::minutes(1)};
-    std::vector<std::string> activities{"Study", "Work", "Read"};
-    std::size_t current = 0; // index of the active activity
+    Settings settings;
     std::vector<Tree> trees;
     std::optional<Tree> sapling; // still growing, there only during a session
     std::string notice; // for the status bar, until the next key press
 
-    // Loads the trees from previous runs.
+    // Loads the trees and settings from previous runs.
     Session();
 
-    const std::string& activity() const { return activities[current]; }
+    const std::vector<std::string>& activities() const { return settings.activities; }
+    std::size_t current() const { return settings.current; }
+    const std::string& activity() const { return settings.activities[settings.current]; }
+
+    // Changing activities is saved right away. These leave a notice and do
+    // nothing if they aren't allowed at the moment.
+    void selectActivity(std::size_t index);
+    void addActivity(const std::string& name);
+    void renameActivity(std::size_t index, const std::string& name);
+    void removeActivity(std::size_t index);
 
     // Starts, pauses, or resumes. Starting plants a new sapling.
     void toggle();
@@ -34,4 +43,7 @@ struct Session {
 
     private:
         std::mt19937 gen{std::random_device{}()};
+
+        bool isIdle() const { return timer.getState() == Timer::State::Idle; }
+        void save();
 };

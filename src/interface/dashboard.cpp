@@ -1,0 +1,114 @@
+#include "dashboard.hpp"
+
+#include <algorithm>
+#include "widgets.hpp"
+#include "../renderer.hpp"
+#include "../theme.hpp"
+
+namespace {
+    const int CONTROL_COUNT = 2; // start/pause/resume, and stop
+    const int TIMER_HEIGHT = 8;
+
+    const char* toggleLabel(Timer::State state) {
+        switch (state) {
+            case Timer::State::Running: return "Pause";
+            case Timer::State::Paused:  return "Resume";
+            default:                    return "Start";
+        }
+    }
+}
+
+void Dashboard::moveCursor(int n) {
+    if (pane == Pane::Activities) {
+        int last = static_cast<int>(session.activities.size()) - 1;
+        activityCursor = std::clamp(activityCursor + n, 0, last);
+    } else {
+        controlCursor = std::clamp(controlCursor + n, 0, CONTROL_COUNT - 1);
+    }
+}
+
+void Dashboard::activate() {
+    if (pane == Pane::Activities) {
+        // A session belongs to one activity, so no switching midway.
+        if (session.timer.getState() == Timer::State::Idle)
+            session.current = activityCursor;
+    } else if (controlCursor == 0) {
+        session.toggle();
+    } else {
+        session.stop();
+    }
+}
+
+void Dashboard::handleInput(int key) {
+    switch (key) {
+        case 'h': case KEY_LEFT:  pane = Pane::Activities; break;
+        case 'l': case KEY_RIGHT: pane = Pane::Controls; break;
+        case 'j': case KEY_DOWN:  moveCursor(1); break;
+        case 'k': case KEY_UP:    moveCursor(-1); break;
+        case ' ': case '\n': case '\r': case KEY_ENTER: activate(); break;
+    }
+}
+
+void Dashboard::drawActivities(WINDOW* window) const {
+    bool focused = pane == Pane::Activities;
+    drawFrame(window, "Activities", focused);
+
+    int count = static_cast<int>(session.activities.size());
+    for (int i = 0; i < count && i < getmaxy(window) - 2; ++i) {
+        bool active = i == static_cast<int>(session.current);
+        drawItem(window, i + 1, (active ? "* " : "  ") + session.activities[i],
+                 focused && i == activityCursor);
+    }
+}
+
+void Dashboard::drawTimer(WINDOW* window) const {
+    bool focused = pane == Pane::Controls;
+    const Timer& timer = session.timer;
+    drawFrame(window, "Timer", focused);
+
+    mvwaddnstr(window, 1, 2, session.activity().c_str(), getmaxx(window) - 4);
+    wattron(window, COLOR_PAIR(PAIR_ACCENT) | A_BOLD);
+    mvwaddstr(window, 2, 2, formatTime(timer.remaining()).c_str());
+    wattroff(window, COLOR_PAIR(PAIR_ACCENT) | A_BOLD);
+
+    drawItem(window, 4, toggleLabel(timer.getState()), focused && controlCursor == 0);
+    drawItem(window, 5, "Stop", focused && controlCursor == 1);
+}
+
+void Dashboard::drawForest(WINDOW* window) const {
+    drawFrame(window, "Forest", false);
+
+    mvwprintw(window, 1, 2, "Trees: %zu", session.trees.size());
+
+    // The rest of the panel shows the growing tree, or else the latest one.
+    ASCIIRenderer renderer(getmaxx(window) - 2, getmaxy(window) - 3);
+    if (session.sapling)
+        renderer.render(session.sapling->reveal(session.timer.progress()),
+                        session.sapling->getBranches());
+    else if (!session.trees.empty())
+        renderer.render(session.trees.back().getBranches());
+
+    wattron(window, COLOR_PAIR(PAIR_ACCENT));
+    renderer.display(window, 2, 1);
+    wattroff(window, COLOR_PAIR(PAIR_ACCENT));
+}
+
+void Dashboard::draw(WINDOW* window) {
+    if (!checkSize(window)) return;
+
+    int height, width;
+    getmaxyx(window, height, width);
+
+    int side = width / 3;
+    WINDOW* activities = derwin(window, height, side, 0, 0);
+    WINDOW* timer = derwin(window, TIMER_HEIGHT, width - side, 0, side);
+    WINDOW* forest = derwin(window, height - TIMER_HEIGHT, width - side,
+                            TIMER_HEIGHT, side);
+
+    if (activities) drawActivities(activities);
+    if (timer) drawTimer(timer);
+    if (forest) drawForest(forest);
+
+    for (WINDOW* panel : {activities, timer, forest})
+        if (panel) delwin(panel);
+}

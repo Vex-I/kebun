@@ -1,0 +1,42 @@
+# Kebun 
+Kebun is a pomodoro timer with an added feature of growing your own trees and
+keeping a forest full of them. Using it is quite straight forward:
+
+## Global
+Here is a list of global controls
+
+| Key | Action |
+| --- | --- |
+| `Tab` / `Shift-Tab` | Switch between the Dashboard, Forest and Focus|
+| `h` / `l` | Browse left and right. |
+| `j` / `k` | Browse up and down.|
+| `q` | Quit. |
+
+## Dashboard 
+Most of the controls are here, with the lists of your tracked activities,
+current active timer, and overview of your forest.
+
+| Key | Action |
+| --- | --- |
+| `h` / `l` | Focus on the side list and controls. |
+| `j` / `k` | Browse the list or controls.|
+| `Enter` / `Space` | Pick the activity, or trigger the control. |
+
+The activity can only be changed while the timer is stopped. A tree is grown
+each time a session runs to completion.
+
+## Forest
+This is where your trees go. They lie in a 2d plane. You can browse the map
+using wasd, or jump to each one using the list.
+
+| Key | Action |
+| --- | --- |
+| `w` / `a` / `s` / `d` | Move around the map. |
+| `j` / `k` | Jump to the next or previous tree in the list. |
+| `Enter` | Go back to the selected tree. |
+
+Starting a session plants a tree of a random species and seed, which grows as
+the timer goes on. Stopping the session early discards it.
+
+## Focus 
+Nothing but a timer, displaying session time, remaining time, and activity name.

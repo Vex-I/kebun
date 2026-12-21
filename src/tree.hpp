@@ -27,6 +27,7 @@ class Tree {
         std::size_t species;
         std::uint32_t seed;
         std::string activity;
+        std::string name; // given by the user, may be empty
         Cell position; // on the forest map
 
         std::string instructions;
@@ -42,6 +43,11 @@ class Tree {
         const std::string& getSpecies() const { return allSpecies()[species].name; }
         std::uint32_t getSeed() const { return seed; }
         const std::string& getActivity() const { return activity; }
+        const std::string& getName() const { return name; }
+        void setName(std::string name) { this->name = std::move(name); }
+
+        // The name if it has one, or else the species.
+        const std::string& label() const { return name.empty() ? getSpecies() : name; }
         Cell getPosition() const { return position; }
 
         const std::vector<Branch>& getBranches() const { return branches; }

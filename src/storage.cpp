@@ -39,7 +39,8 @@ static bool parseTree(const std::string& line, SavedTree& tree) {
     std::string species, seed;
     if (!std::getline(fields, species, '\t') ||
         !std::getline(fields, seed, '\t') ||
-        !std::getline(fields, tree.activity)) return false;
+        !std::getline(fields, tree.activity, '\t')) return false;
+    if (!std::getline(fields, tree.name)) tree.name.clear();
 
     const char* end = seed.data() + seed.size();
     auto [parsed, error] = std::from_chars(seed.data(), end, tree.seed);
@@ -50,6 +51,13 @@ static bool parseTree(const std::string& line, SavedTree& tree) {
     for (tree.species = 0; tree.species < all.size(); ++tree.species)
         if (all[tree.species].name == species) return true;
     return false;
+}
+
+static std::string formatTree(const Tree& tree) {
+    std::string line = tree.getSpecies() + '\t' + std::to_string(tree.getSeed()) +
+                       '\t' + tree.getActivity();
+    if (!tree.getName().empty()) line += '\t' + tree.getName();
+    return line + '\n';
 }
 
 std::vector<SavedTree> loadTrees() {
@@ -70,8 +78,7 @@ bool saveTree(const Tree& tree) {
     fs::create_directories(path.parent_path(), error);
 
     std::ofstream file(path, std::ios::app);
-    file << tree.getSpecies() << '\t' << tree.getSeed() << '\t'
-         << tree.getActivity() << '\n';
+    file << formatTree(tree);
     file.close();
     return !file.fail();
 }
@@ -118,4 +125,23 @@ bool saveSettings(const Settings& settings) {
     for (const auto& activity : settings.activities)
         content << "activity " << activity << '\n';
     return replaceFile(savePath("settings"), content.str());
+}
+
+bool updateTree(std::size_t index, const Tree& tree) {
+    fs::path path = savePath("trees");
+    std::ifstream file(path);
+    std::string content, line;
+    SavedTree saved;
+    std::size_t count = 0;
+    bool found = false;
+
+    while (std::getline(file, line)) {
+        if (parseTree(line, saved) && count++ == index) {
+            content += formatTree(tree);
+            found = true;
+        } else {
+            content += line + '\n';
+        }
+    }
+    return found && replaceFile(path, content);
 }

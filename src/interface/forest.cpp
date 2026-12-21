@@ -38,7 +38,17 @@ void Forest::moveCamera(int x, int y) {
 }
 
 void Forest::handleInput(int key) {
+    if (input.isOpen()) {
+        // An empty name is fine, it takes the name away.
+        if (input.handleInput(key) == TextInput::Result::Done && cursor < count())
+            session.renameTree(cursor, input.value());
+        return;
+    }
+
     switch (key) {
+        case 'r':
+            if (count() > 0) input.open("Name", at(cursor).getName());
+            break;
         case 'j': case KEY_DOWN: moveCursor(1); break;
         case 'k': case KEY_UP:   moveCursor(-1); break;
         case '\n': case '\r': case KEY_ENTER: moveCursor(0); break;
@@ -71,10 +81,10 @@ void Forest::drawList(WINDOW* window) const {
     int first = std::max(0, cursor - rows + 1);
     for (int i = first; i < count() && i < first + rows; ++i) {
         const Tree& tree = at(i);
-        drawItem(window, i - first + 1,
-                 std::to_string(i + 1) + " " + tree.getSpecies() + ", " +
-                 (isGrowing(i) ? "growing" : tree.getActivity()),
-                 i == cursor);
+        std::string text = std::to_string(i + 1) + " " + tree.label();
+        if (!tree.getName().empty()) text += " (" + tree.getSpecies() + ")";
+        text += ", " + (isGrowing(i) ? std::string("growing") : tree.getActivity());
+        drawItem(window, i - first + 1, text, i == cursor);
     }
 }
 
@@ -103,7 +113,7 @@ void Forest::drawMap(WINDOW* window) const {
         wattroff(window, attributes);
 
         if (i == cursor) {
-            const std::string& label = tree.getSpecies();
+            const std::string& label = tree.label();
             int labelX = x + (TREE_WIDTH - static_cast<int>(label.size())) / 2;
             for (std::size_t c = 0; c < label.size(); ++c)
                 mvwaddch(window, y + TREE_HEIGHT, labelX + static_cast<int>(c), label[c]);

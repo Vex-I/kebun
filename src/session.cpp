@@ -32,8 +32,11 @@ static Cell findSpot(std::size_t index, std::uint32_t seed) {
 Session::Session(): settings(loadSettings()) {
     resetTimer();
     for (const SavedTree& saved : loadTrees())
+    {
         trees.emplace_back(saved.species, saved.seed, saved.activity,
                            findSpot(trees.size(), saved.seed));
+        trees.back().setName(saved.name);
+    }
 }
 
 void Session::save() {
@@ -95,6 +98,17 @@ void Session::setBreakLength(int minutes) {
     save();
 }
 
+void Session::renameTree(std::size_t index, const std::string& name) {
+    if (index == trees.size() && sapling) {
+        sapling->setName(name);
+        return;
+    }
+
+    trees[index].setName(name);
+    if (!updateTree(index, trees[index]))
+        notice = "Could not save the name to ~/.kebun.";
+}
+
 void Session::toggle() {
     if (isIdle() && phase == Phase::Focus) {
         std::size_t species = gen() % allSpecies().size();
@@ -123,7 +137,8 @@ bool Session::update() {
     if (!saveTree(*sapling)) {
         notice = "Could not save the tree to ~/.kebun.";
     } else {
-        notice = "A new " + sapling->getSpecies() + " has grown.";
+        notice = (sapling->getName().empty() ? "A new " : sapling->getName() + " the ")
+                 + sapling->getSpecies() + " has grown.";
         if (settings.breakMinutes > 0) notice += " Time for a break.";
     }
     trees.push_back(std::move(*sapling));

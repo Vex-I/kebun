@@ -40,6 +40,10 @@ struct Session {
     void setFocusLength(int minutes);
     void setBreakLength(int minutes);
 
+    // Saved right away, or once the tree has grown for the sapling, whose index
+    // comes after the grown trees. An empty name takes it away.
+    void renameTree(std::size_t index, const std::string& name);
+
     // Starts, pauses, or resumes. Starting a focus session plants a sapling.
     void toggle();
 

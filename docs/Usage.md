@@ -44,11 +44,13 @@ using wasd, or jump to each one using the list.
 | `w` / `a` / `s` / `d` | Move around the map. |
 | `j` / `k` | Jump to the next or previous tree in the list. |
 | `Enter` | Go back to the selected tree. |
+| `r` | Name the selected tree. An empty name takes it away. |
 
 Starting a session plants a tree of a random species and seed, which grows as
 the timer goes on. Stopping the session early discards it.
 
-Finished trees are saved to `~/.kebun/trees` and loaded the next time you open
+A growing tree can be named too, and keeps its name once grown. Finished trees
+and their names are saved to `~/.kebun/trees` and loaded the next time you open
 Kebun. Quitting in the middle of a session discards the growing tree.
 
 ## Focus 

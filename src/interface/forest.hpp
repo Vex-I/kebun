@@ -1,13 +1,15 @@
 #pragma once
 
 #include "tab.hpp"
+#include "widgets.hpp"
 #include "../session.hpp"
 
 // List of trees on the left, and the map they stand on at the right.
 class Forest : public Tab {
     private:
-        const Session& session;
+        Session& session;
         int cursor = 0;
+        TextInput input; // for naming the selected tree
 
         // Center of the view. Follows the selected tree until moved by hand.
         Cell camera{0, 0};
@@ -25,13 +27,16 @@ class Forest : public Tab {
         void drawMap(WINDOW* window) const;
 
     public:
-        explicit Forest(const Session& session): session(session) {}
+        explicit Forest(Session& session): session(session) {}
 
         const char* name() const override { return "Forest"; }
 
         std::string hints() const override {
-            return "wasd move  j/k select  Enter go to tree";
+            if (input.isOpen()) return input.line();
+            return "wasd move  j/k select  Enter go to tree  r name";
         }
+
+        bool capturesInput() const override { return input.isOpen(); }
 
         void handleInput(int key) override;
 

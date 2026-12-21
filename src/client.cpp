@@ -21,7 +21,21 @@ void Client::initialize() {
 }
 
 void Client::update() {
-    if (session.update()) beep();
+    reapNotifications();
+
+    // The notice already says what happened, so it doubles as the body.
+    switch (session.update()) {
+        case Session::Event::FocusDone:
+            beep();
+            notify("Focus session done", session.notice);
+            break;
+        case Session::Event::BreakDone:
+            beep();
+            notify("Break's over", session.notice);
+            break;
+        case Session::Event::None:
+            break;
+    }
     tabs[currTab]->update();
 }
 

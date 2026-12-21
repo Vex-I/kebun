@@ -11,6 +11,7 @@ add_executable(${PROJECT_NAME}
     main.cpp
     src/client.cpp
     src/l-system.cpp
+    src/notify.cpp
     src/session.cpp
     src/storage.cpp
     src/theme.cpp

@@ -4,6 +4,7 @@
 #include <curses.h>
 #include <memory>
 #include <vector>
+#include "notify.hpp"
 #include "session.hpp"
 #include "theme.hpp"
 #include "interface/dashboard.hpp"

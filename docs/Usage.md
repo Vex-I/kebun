@@ -12,6 +12,9 @@ Here is a list of global controls
 | `j` / `k` | Browse up and down.|
 | `q` | Quit. |
 
+When a focus session or a break runs out, the terminal beeps and a desktop
+notification is shown, if `notify-send` (from libnotify) is installed.
+
 The bottom line lists the keys for the tab you're on. When typing a name or a
 length, `Enter` saves and `Esc` cancels.
 

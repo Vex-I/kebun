@@ -14,6 +14,9 @@ struct Session {
     // A finished focus session is followed by a break, if breaks are on.
     enum class Phase { Focus, Break };
 
+    // What happened when the timer ran out.
+    enum class Event { None, FocusDone, BreakDone };
+
     Phase phase = Phase::Focus;
     Timer timer{std::chrono::minutes(25)};
     Settings settings;
@@ -51,8 +54,7 @@ struct Session {
     void stop();
 
     // Advances the timer, and saves the tree if a focus session is completed.
-    // Returns true when the timer runs out.
-    bool update();
+    Event update();
 
     private:
         std::mt19937 gen{std::random_device{}()};

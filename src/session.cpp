@@ -124,14 +124,14 @@ void Session::stop() {
     resetTimer();
 }
 
-bool Session::update() {
-    if (!timer.update()) return false;
+Session::Event Session::update() {
+    if (!timer.update()) return Event::None;
 
     if (phase == Phase::Break) {
-        notice = "The break is over.";
+        notice = "The break is over. Time to focus on " + activity() + ".";
         phase = Phase::Focus;
         resetTimer();
-        return true;
+        return Event::BreakDone;
     }
 
     if (!saveTree(*sapling)) {
@@ -146,5 +146,5 @@ bool Session::update() {
 
     if (settings.breakMinutes > 0) phase = Phase::Break;
     resetTimer();
-    return true;
+    return Event::FocusDone;
 }

@@ -40,7 +40,8 @@ void Client::draw() {
     // The timer stays in view whichever tab is open.
     const Timer& timer = session.timer;
     if (timer.getState() != Timer::State::Idle) {
-        std::string status = formatTime(timer.remaining());
+        std::string status = (session.phase == Session::Phase::Break ? "Break " : "Focus ")
+                             + formatTime(timer.remaining());
         if (timer.getState() == Timer::State::Paused) status += " (paused)";
         mvaddstr(0, std::max(0, COLS - static_cast<int>(status.size()) - 1),
                  status.c_str());

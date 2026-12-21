@@ -12,13 +12,14 @@ void Focus::draw(WINDOW* window) {
     const Timer& timer = session.timer;
     int y = std::max(0, getmaxy(window) / 2 - 2);
 
-    printCentered(window, y, session.activity());
+    bool isBreak = session.phase == Session::Phase::Break;
+    printCentered(window, y, isBreak ? "Break" : session.activity());
 
     wattron(window, COLOR_PAIR(PAIR_ACCENT) | A_BOLD);
     printCentered(window, y + 2, formatTime(timer.remaining()));
     wattroff(window, COLOR_PAIR(PAIR_ACCENT) | A_BOLD);
 
-    printCentered(window, y + 4, "Session " + formatTime(timer.elapsed()) +
+    printCentered(window, y + 4, (isBreak ? "Break " : "Session ") + formatTime(timer.elapsed()) +
                                  " / " + formatTime(timer.getLength()));
 
     if (timer.getState() == Timer::State::Paused)

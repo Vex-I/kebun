@@ -11,7 +11,11 @@
 // State shared between the tabs: the timer, the activities, and the trees grown
 // so far. This is what actually gets storred.
 struct Session {
-    Timer timer{std::chrono::minutes(1)};
+    // A finished focus session is followed by a break, if breaks are on.
+    enum class Phase { Focus, Break };
+
+    Phase phase = Phase::Focus;
+    Timer timer{std::chrono::minutes(25)};
     Settings settings;
     std::vector<Tree> trees;
     std::optional<Tree> sapling; // still growing, there only during a session
@@ -31,14 +35,19 @@ struct Session {
     void renameActivity(std::size_t index, const std::string& name);
     void removeActivity(std::size_t index);
 
-    // Starts, pauses, or resumes. Starting plants a new sapling.
+    // In minutes, clamped to what's allowed, and saved right away. Applies from
+    // the next session if one is going.
+    void setFocusLength(int minutes);
+    void setBreakLength(int minutes);
+
+    // Starts, pauses, or resumes. Starting a focus session plants a sapling.
     void toggle();
 
-    // Abandons the session along with its sapling.
+    // Abandons the session along with its sapling, or skips the break.
     void stop();
 
-    // Advances the timer, and saves the tree if the session is completed.
-    // Returns true when it is.
+    // Advances the timer, and saves the tree if a focus session is completed.
+    // Returns true when the timer runs out.
     bool update();
 
     private:
@@ -46,4 +55,5 @@ struct Session {
 
         bool isIdle() const { return timer.getState() == Timer::State::Idle; }
         void save();
+        void resetTimer(); // to the length of the current phase
 };

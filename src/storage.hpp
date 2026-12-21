@@ -24,6 +24,10 @@ bool saveTree(const Tree& tree);
 
 // Kept in ~/.kebun/settings, one "key value" per line. Unknown keys are ignored.
 struct Settings {
+    static constexpr int MAX_FOCUS = 180, MAX_BREAK = 60; // minutes
+
+    int focusMinutes = 25;
+    int breakMinutes = 5; // none if 0
     std::vector<std::string> activities{"Study", "Work", "Read"};
     std::size_t current = 0; // index of the active activity
 };

@@ -1,19 +1,32 @@
 #include "dashboard.hpp"
 
 #include <algorithm>
+#include <charconv>
 #include "widgets.hpp"
 #include "../renderer.hpp"
 #include "../theme.hpp"
 
 namespace {
-    const int CONTROL_COUNT = 2; // start/pause/resume, and stop
-    const int TIMER_HEIGHT = 8;
+    // Start/pause/resume, stop, focus length, and break length.
+    enum Control { TOGGLE, STOP, FOCUS_LENGTH, BREAK_LENGTH, CONTROL_COUNT };
+    const int TIMER_HEIGHT = 9;
 
-    const char* toggleLabel(Timer::State state) {
-        switch (state) {
-            case Timer::State::Running: return "Pause";
-            case Timer::State::Paused:  return "Resume";
-            default:                    return "Start";
+    std::string controlLabel(int control, const Session& session) {
+        bool isBreak = session.phase == Session::Phase::Break;
+        switch (control) {
+            case TOGGLE:
+                switch (session.timer.getState()) {
+                    case Timer::State::Running: return "Pause";
+                    case Timer::State::Paused:  return "Resume";
+                    default: return isBreak ? "Start break" : "Start focus";
+                }
+            case STOP:
+                return isBreak ? "Skip break" : "Stop";
+            case FOCUS_LENGTH:
+                return "Focus length  " + std::to_string(session.settings.focusMinutes) + " min";
+            default:
+                return "Break length  " + (session.settings.breakMinutes
+                    ? std::to_string(session.settings.breakMinutes) + " min" : std::string("off"));
         }
     }
 }
@@ -30,10 +43,16 @@ void Dashboard::moveCursor(int n) {
 void Dashboard::activate() {
     if (pane == Pane::Activities) {
         session.selectActivity(activityCursor);
-    } else if (controlCursor == 0) {
+    } else if (controlCursor == TOGGLE) {
         session.toggle();
-    } else {
+    } else if (controlCursor == STOP) {
         session.stop();
+    } else if (controlCursor == FOCUS_LENGTH) {
+        prompt = Prompt::FocusLength;
+        input.open("Focus length in minutes", "", true);
+    } else {
+        prompt = Prompt::BreakLength;
+        input.open("Break length in minutes, 0 for none", "", true);
     }
 }
 
@@ -56,6 +75,14 @@ void Dashboard::handlePrompt(int key) {
         activityCursor = static_cast<int>(session.activities().size()) - 1;
     } else if (finished == Prompt::Rename) {
         session.renameActivity(activityCursor, input.value());
+    } else {
+        int minutes;
+        const std::string& value = input.value();
+        auto [end, error] = std::from_chars(value.data(), value.data() + value.size(), minutes);
+        if (error != std::errc()) minutes = 1000; // far too long, gets clamped
+
+        if (finished == Prompt::FocusLength) session.setFocusLength(minutes);
+        else session.setBreakLength(minutes);
     }
 }
 
@@ -81,6 +108,14 @@ void Dashboard::handleInput(int key) {
         }
     }
 
+    if (pane == Pane::Controls && controlCursor >= FOCUS_LENGTH) {
+        int change = key == '+' || key == '=' ? 1 : key == '-' ? -1 : 0;
+        if (controlCursor == FOCUS_LENGTH && change)
+            session.setFocusLength(session.settings.focusMinutes + change);
+        else if (change)
+            session.setBreakLength(session.settings.breakMinutes + change);
+    }
+
     switch (key) {
         case 'h': case KEY_LEFT:  pane = Pane::Activities; break;
         case 'l': case KEY_RIGHT: pane = Pane::Controls; break;
@@ -92,7 +127,9 @@ void Dashboard::handleInput(int key) {
 
 std::string Dashboard::hints() const {
     switch (prompt) {
-        case Prompt::Add: case Prompt::Rename: return input.line();
+        case Prompt::Add: case Prompt::Rename:
+        case Prompt::FocusLength: case Prompt::BreakLength:
+            return input.line();
         case Prompt::Remove:
             return "Remove " + session.activities()[activityCursor] +
                    "? Trees keep their activity.  y yes  any other key no";
@@ -101,7 +138,7 @@ std::string Dashboard::hints() const {
 
     if (pane == Pane::Activities)
         return "j/k move  Enter pick  a add  r rename  x remove  l controls";
-    return "j/k move  Enter press  h activities";
+    return "j/k move  Enter press  +/- adjust length  h activities";
 }
 
 void Dashboard::drawActivities(WINDOW* window) const {
@@ -121,13 +158,25 @@ void Dashboard::drawTimer(WINDOW* window) const {
     const Timer& timer = session.timer;
     drawFrame(window, "Timer", focused);
 
-    mvwaddnstr(window, 1, 2, session.activity().c_str(), getmaxx(window) - 4);
+    std::string title = session.phase == Session::Phase::Break
+        ? "Break" : "Focus: " + session.activity();
+    mvwaddnstr(window, 1, 2, title.c_str(), getmaxx(window) - 4);
+
     wattron(window, COLOR_PAIR(PAIR_ACCENT) | A_BOLD);
     mvwaddstr(window, 2, 2, formatTime(timer.remaining()).c_str());
     wattroff(window, COLOR_PAIR(PAIR_ACCENT) | A_BOLD);
 
-    drawItem(window, 4, toggleLabel(timer.getState()), focused && controlCursor == 0);
-    drawItem(window, 5, "Stop", focused && controlCursor == 1);
+    // Progress bar after the time.
+    int barWidth = getmaxx(window) - 12;
+    if (barWidth > 0) {
+        int filled = static_cast<int>(timer.progress() * barWidth);
+        mvwaddch(window, 2, 8, '[');
+        for (int i = 0; i < barWidth; ++i) waddch(window, i < filled ? '#' : '.');
+        waddch(window, ']');
+    }
+
+    for (int i = 0; i < CONTROL_COUNT; ++i)
+        drawItem(window, 4 + i, controlLabel(i, session), focused && controlCursor == i);
 }
 
 void Dashboard::drawForest(WINDOW* window) const {

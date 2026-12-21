@@ -1,5 +1,6 @@
 #include "storage.hpp"
 
+#include <algorithm>
 #include <charconv>
 #include <cstdlib>
 #include <filesystem>
@@ -89,6 +90,14 @@ Settings loadSettings() {
 
         if (key == "activity" && !value.empty()) {
             activities.push_back(value);
+        } else if (key == "focus" || key == "break") {
+            int minutes;
+            auto [end, error] = std::from_chars(value.data(), value.data() + value.size(), minutes);
+            if (error != std::errc()) continue;
+            if (key == "focus")
+                settings.focusMinutes = std::clamp(minutes, 1, Settings::MAX_FOCUS);
+            else
+                settings.breakMinutes = std::clamp(minutes, 0, Settings::MAX_BREAK);
         } else if (key == "current") {
             std::from_chars(value.data(), value.data() + value.size(), current);
         }
@@ -103,7 +112,9 @@ Settings loadSettings() {
 
 bool saveSettings(const Settings& settings) {
     std::ostringstream content;
-    content << "current " << settings.current << '\n';
+    content << "focus " << settings.focusMinutes << '\n'
+            << "break " << settings.breakMinutes << '\n'
+            << "current " << settings.current << '\n';
     for (const auto& activity : settings.activities)
         content << "activity " << activity << '\n';
     return replaceFile(savePath("settings"), content.str());

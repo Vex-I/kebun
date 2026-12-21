@@ -6,14 +6,18 @@
 // Nothing but a timer.
 class Focus : public Tab {
     private:
-        const Session& session;
+        Session& session;
 
     public:
-        explicit Focus(const Session& session): session(session) {}
+        explicit Focus(Session& session): session(session) {}
 
         const char* name() const override { return "Focus"; }
 
-        void handleInput(int) override {}
+        std::string hints() const override { return "Space start/pause"; }
+
+        void handleInput(int key) override {
+            if (key == ' ') session.toggle();
+        }
 
         void update() override {}
 

@@ -8,7 +8,7 @@
 class Dashboard : public Tab {
     private:
         enum class Pane { Activities, Controls };
-        enum class Prompt { None, Add, Rename, Remove };
+        enum class Prompt { None, Add, Rename, Remove, FocusLength, BreakLength };
 
         Session& session;
         Pane pane = Pane::Activities;

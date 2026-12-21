@@ -19,6 +19,11 @@ class Timer {
         // Returns true once when the session completes, then goes back to idle.
         bool update();
 
+        // Only takes effect while idle.
+        void setLength(std::chrono::seconds length) {
+            if (state == State::Idle) this->length = length;
+        }
+
         State getState() const { return state; }
         std::chrono::seconds getLength() const { return length; }
         std::chrono::seconds elapsed() const;

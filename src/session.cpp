@@ -1,5 +1,7 @@
 #include "session.hpp"
 
+#include <algorithm>
+
 #include "storage.hpp"
 
 // Trees stand on a grid that spirals out from the center of the map, each
@@ -28,6 +30,7 @@ static Cell findSpot(std::size_t index, std::uint32_t seed) {
 }
 
 Session::Session(): settings(loadSettings()) {
+    resetTimer();
     for (const SavedTree& saved : loadTrees())
         trees.emplace_back(saved.species, saved.seed, saved.activity,
                            findSpot(trees.size(), saved.seed));
@@ -72,8 +75,28 @@ void Session::removeActivity(std::size_t index) {
     save();
 }
 
+void Session::resetTimer() {
+    timer.reset();
+    timer.setLength(std::chrono::minutes(
+        phase == Phase::Focus ? settings.focusMinutes : settings.breakMinutes));
+}
+
+void Session::setFocusLength(int minutes) {
+    settings.focusMinutes = std::clamp(minutes, 1, Settings::MAX_FOCUS);
+    if (isIdle()) resetTimer();
+    else notice = "The new length applies from the next session.";
+    save();
+}
+
+void Session::setBreakLength(int minutes) {
+    settings.breakMinutes = std::clamp(minutes, 0, Settings::MAX_BREAK);
+    if (isIdle()) resetTimer();
+    else notice = "The new length applies from the next session.";
+    save();
+}
+
 void Session::toggle() {
-    if (isIdle()) {
+    if (isIdle() && phase == Phase::Focus) {
         std::size_t species = gen() % allSpecies().size();
         std::uint32_t seed = gen();
         sapling.emplace(species, seed, activity(), findSpot(trees.size(), seed));
@@ -82,17 +105,31 @@ void Session::toggle() {
 }
 
 void Session::stop() {
-    timer.reset();
     sapling.reset();
+    phase = Phase::Focus;
+    resetTimer();
 }
 
 bool Session::update() {
     if (!timer.update()) return false;
 
-    notice = saveTree(*sapling)
-        ? "A new " + sapling->getSpecies() + " has grown."
-        : "Could not save the tree to ~/.kebun.";
+    if (phase == Phase::Break) {
+        notice = "The break is over.";
+        phase = Phase::Focus;
+        resetTimer();
+        return true;
+    }
+
+    if (!saveTree(*sapling)) {
+        notice = "Could not save the tree to ~/.kebun.";
+    } else {
+        notice = "A new " + sapling->getSpecies() + " has grown.";
+        if (settings.breakMinutes > 0) notice += " Time for a break.";
+    }
     trees.push_back(std::move(*sapling));
     sapling.reset();
+
+    if (settings.breakMinutes > 0) phase = Phase::Break;
+    resetTimer();
     return true;
 }

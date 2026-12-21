@@ -24,9 +24,15 @@ current active timer, and overview of your forest.
 | `a` | Add an activity. |
 | `r` | Rename the activity. |
 | `x` | Remove the activity. Trees grown for it keep its name. |
+| `+` / `-` | Lengthen or shorten the selected timer by a minute. |
 
-The activity can only be changed while the timer is stopped. Activities are
-saved to `~/.kebun/settings`. A tree is grown
+Pressing `Enter` on a timer's length lets you type it in. Focus sessions last
+from 1 to 180 minutes, and breaks up to 60. A break of 0 turns breaks off.
+Each finished focus session is followed by a break, which you can start or
+skip.
+
+The activity can only be changed while the timer is stopped. Activities and
+timer lengths are saved to `~/.kebun/settings`. A tree is grown
 each time a session runs to completion.
 
 ## Forest
@@ -47,3 +53,4 @@ Kebun. Quitting in the middle of a session discards the growing tree.
 
 ## Focus 
 Nothing but a timer, displaying session time, remaining time, and activity name.
+Press `Space` to start, pause, or resume.

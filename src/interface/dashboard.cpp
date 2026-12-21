@@ -49,6 +49,12 @@ void Dashboard::handleInput(int key) {
     }
 }
 
+std::string Dashboard::hints() const {
+    if (pane == Pane::Activities)
+        return "j/k move  Enter pick  l controls";
+    return "j/k move  Enter press  h activities";
+}
+
 void Dashboard::drawActivities(WINDOW* window) const {
     bool focused = pane == Pane::Activities;
     drawFrame(window, "Activities", focused);
@@ -79,7 +85,6 @@ void Dashboard::drawForest(WINDOW* window) const {
     drawFrame(window, "Forest", false);
 
     mvwprintw(window, 1, 2, "Trees: %zu", session.trees.size());
-    if (session.saveFailed) wprintw(window, " (could not save)");
 
     // The rest of the panel shows the growing tree, or else the latest one.
     ASCIIRenderer renderer(getmaxx(window) - 2, getmaxy(window) - 3);

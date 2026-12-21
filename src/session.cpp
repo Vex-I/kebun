@@ -47,10 +47,13 @@ void Session::stop() {
     sapling.reset();
 }
 
-void Session::update() {
-    if (!timer.update()) return;
+bool Session::update() {
+    if (!timer.update()) return false;
 
-    saveFailed = !saveTree(*sapling);
+    notice = saveTree(*sapling)
+        ? "A new " + sapling->getSpecies() + " has grown."
+        : "Could not save the tree to ~/.kebun.";
     trees.push_back(std::move(*sapling));
     sapling.reset();
+    return true;
 }

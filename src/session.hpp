@@ -15,7 +15,7 @@ struct Session {
     std::size_t current = 0; // index of the active activity
     std::vector<Tree> trees;
     std::optional<Tree> sapling; // still growing, there only during a session
-    bool saveFailed = false; // whether the latest tree could not be saved
+    std::string notice; // for the status bar, until the next key press
 
     // Loads the trees from previous runs.
     Session();
@@ -28,8 +28,9 @@ struct Session {
     // Abandons the session along with its sapling.
     void stop();
 
-    // Advances the timer, and keeps the tree if the session is completed.
-    void update();
+    // Advances the timer, and saves the tree if the session is completed.
+    // Returns true when it is.
+    bool update();
 
     private:
         std::mt19937 gen{std::random_device{}()};

@@ -29,6 +29,10 @@ class Forest : public Tab {
 
         const char* name() const override { return "Forest"; }
 
+        std::string hints() const override {
+            return "wasd move  j/k select  Enter go to tree";
+        }
+
         void handleInput(int key) override;
 
         void update() override;

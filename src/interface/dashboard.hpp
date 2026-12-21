@@ -25,6 +25,8 @@ class Dashboard : public Tab {
 
         const char* name() const override { return "Dashboard"; }
 
+        std::string hints() const override;
+
         void handleInput(int key) override;
 
         void update() override {}

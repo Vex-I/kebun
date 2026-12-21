@@ -17,10 +17,11 @@ void Client::initialize() {
     initColors();
     keypad(stdscr, TRUE);
     timeout(TICK_MS);
+    set_escdelay(25); // so that Esc doesn't lag
 }
 
 void Client::update() {
-    session.update();
+    if (session.update()) beep();
     tabs[currTab]->update();
 }
 
@@ -36,9 +37,31 @@ void Client::draw() {
         attroff(attributes);
     }
 
+    // The timer stays in view whichever tab is open.
+    const Timer& timer = session.timer;
+    if (timer.getState() != Timer::State::Idle) {
+        std::string status = formatTime(timer.remaining());
+        if (timer.getState() == Timer::State::Paused) status += " (paused)";
+        mvaddstr(0, std::max(0, COLS - static_cast<int>(status.size()) - 1),
+                 status.c_str());
+    }
+
+    // Status bar: the latest notice, or else the keys for the current tab.
+    const Tab& tab = *tabs[currTab];
+    if (!session.notice.empty()) {
+        attron(COLOR_PAIR(PAIR_ACCENT) | A_BOLD);
+        mvaddnstr(LINES - 1, 1, session.notice.c_str(), COLS - 2);
+        attroff(COLOR_PAIR(PAIR_ACCENT) | A_BOLD);
+    } else {
+        std::string hints = tab.hints();
+        if (!tab.capturesInput())
+            hints += (hints.empty() ? "" : "  ") + std::string("Tab next tab  q quit");
+        mvaddnstr(LINES - 1, 1, hints.c_str(), COLS - 2);
+    }
+
     // The rest of the screen belongs to the current tab.
-    if (LINES > 1) {
-        WINDOW* window = derwin(stdscr, LINES - 1, COLS, 1, 0);
+    if (LINES > 2) {
+        WINDOW* window = derwin(stdscr, LINES - 2, COLS, 1, 0);
         if (window) {
             tabs[currTab]->draw(window);
             delwin(window);
@@ -54,8 +77,15 @@ void Client::cycleWindow(int n) {
 }
 
 void Client::handleInput(int key) {
+    if (key == KEY_RESIZE) return; // redrawn on the next loop
+    session.notice.clear();
+
+    if (tabs[currTab]->capturesInput()) {
+        tabs[currTab]->handleInput(key);
+        return;
+    }
+
     switch (key) {
-        case KEY_RESIZE: break; // redrawn on the next loop
         case '\t':       cycleWindow(1); break;
         case KEY_BTAB:   cycleWindow(-1); break;
         case 'q':        running = false; break;

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <curses.h>
 #include <memory>
 #include <vector>

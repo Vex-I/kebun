@@ -15,6 +15,10 @@ struct Session {
     std::size_t current = 0; // index of the active activity
     std::vector<Tree> trees;
     std::optional<Tree> sapling; // still growing, there only during a session
+    bool saveFailed = false; // whether the latest tree could not be saved
+
+    // Loads the trees from previous runs.
+    Session();
 
     const std::string& activity() const { return activities[current]; }
 

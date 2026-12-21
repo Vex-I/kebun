@@ -38,5 +38,8 @@ using wasd, or jump to each one using the list.
 Starting a session plants a tree of a random species and seed, which grows as
 the timer goes on. Stopping the session early discards it.
 
+Finished trees are saved to `~/.kebun/trees` and loaded the next time you open
+Kebun. Quitting in the middle of a session discards the growing tree.
+
 ## Focus 
 Nothing but a timer, displaying session time, remaining time, and activity name.

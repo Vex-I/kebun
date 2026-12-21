@@ -1,5 +1,7 @@
 #include "session.hpp"
 
+#include "storage.hpp"
+
 // Trees stand on a grid that spirals out from the center of the map, each
 // nudged a little by its seed so that they don't look lined up.
 static Cell findSpot(std::size_t index, std::uint32_t seed) {
@@ -25,6 +27,12 @@ static Cell findSpot(std::size_t index, std::uint32_t seed) {
             y * SPACING_Y + static_cast<int>(seed / 5 % 3)};
 }
 
+Session::Session() {
+    for (const SavedTree& saved : loadTrees())
+        trees.emplace_back(saved.species, saved.seed, saved.activity,
+                           findSpot(trees.size(), saved.seed));
+}
+
 void Session::toggle() {
     if (timer.getState() == Timer::State::Idle) {
         std::size_t species = gen() % allSpecies().size();
@@ -42,6 +50,7 @@ void Session::stop() {
 void Session::update() {
     if (!timer.update()) return;
 
+    saveFailed = !saveTree(*sapling);
     trees.push_back(std::move(*sapling));
     sapling.reset();
 }

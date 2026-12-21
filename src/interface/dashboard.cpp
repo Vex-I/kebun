@@ -79,6 +79,7 @@ void Dashboard::drawForest(WINDOW* window) const {
     drawFrame(window, "Forest", false);
 
     mvwprintw(window, 1, 2, "Trees: %zu", session.trees.size());
+    if (session.saveFailed) wprintw(window, " (could not save)");
 
     // The rest of the panel shows the growing tree, or else the latest one.
     ASCIIRenderer renderer(getmaxx(window) - 2, getmaxy(window) - 3);

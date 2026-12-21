@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <ctime>
 #include <string>
 #include <vector>
 #include "state.hpp"
@@ -28,6 +29,7 @@ class Tree {
         std::uint32_t seed;
         std::string activity;
         std::string name; // given by the user, may be empty
+        std::time_t grownAt = 0; // 0 if unknown, or not grown yet
         Cell position; // on the forest map
 
         std::string instructions;
@@ -45,6 +47,8 @@ class Tree {
         const std::string& getActivity() const { return activity; }
         const std::string& getName() const { return name; }
         void setName(std::string name) { this->name = std::move(name); }
+        std::time_t getGrownAt() const { return grownAt; }
+        void setGrownAt(std::time_t time) { grownAt = time; }
 
         // The name if it has one, or else the species.
         const std::string& label() const { return name.empty() ? getSpecies() : name; }

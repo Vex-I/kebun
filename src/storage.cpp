@@ -40,7 +40,12 @@ static bool parseTree(const std::string& line, SavedTree& tree) {
     if (!std::getline(fields, species, '\t') ||
         !std::getline(fields, seed, '\t') ||
         !std::getline(fields, tree.activity, '\t')) return false;
-    if (!std::getline(fields, tree.name)) tree.name.clear();
+    if (!std::getline(fields, tree.name, '\t')) tree.name.clear();
+
+    std::string grownAt;
+    tree.grownAt = 0;
+    if (std::getline(fields, grownAt))
+        std::from_chars(grownAt.data(), grownAt.data() + grownAt.size(), tree.grownAt);
 
     const char* end = seed.data() + seed.size();
     auto [parsed, error] = std::from_chars(seed.data(), end, tree.seed);
@@ -56,7 +61,10 @@ static bool parseTree(const std::string& line, SavedTree& tree) {
 static std::string formatTree(const Tree& tree) {
     std::string line = tree.getSpecies() + '\t' + std::to_string(tree.getSeed()) +
                        '\t' + tree.getActivity();
-    if (!tree.getName().empty()) line += '\t' + tree.getName();
+    if (!tree.getName().empty() || tree.getGrownAt())
+        line += '\t' + tree.getName();
+    if (tree.getGrownAt())
+        line += '\t' + std::to_string(tree.getGrownAt());
     return line + '\n';
 }
 

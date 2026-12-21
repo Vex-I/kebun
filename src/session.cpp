@@ -36,6 +36,7 @@ Session::Session(): settings(loadSettings()) {
         trees.emplace_back(saved.species, saved.seed, saved.activity,
                            findSpot(trees.size(), saved.seed));
         trees.back().setName(saved.name);
+        trees.back().setGrownAt(saved.grownAt);
     }
 }
 
@@ -134,6 +135,7 @@ Session::Event Session::update() {
         return Event::BreakDone;
     }
 
+    sapling->setGrownAt(std::time(nullptr));
     if (!saveTree(*sapling)) {
         notice = "Could not save the tree to ~/.kebun.";
     } else {

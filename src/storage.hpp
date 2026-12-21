@@ -8,13 +8,15 @@
 // Everything is kept in plain text under ~/.kebun.
 //
 // Trees are kept in ~/.kebun/trees, one per line and in the order they were
-// grown, as tab separated species, seed, activity, and optionally its name. The
-// rest of the tree is regenerated from those.
+// grown, as tab separated species, seed, activity, name, and when it was grown in
+// seconds since the epoch. The last two may be left out. The rest of the tree
+// is regenerated from those.
 struct SavedTree {
     std::size_t species;
     std::uint32_t seed;
     std::string activity;
     std::string name;
+    std::time_t grownAt = 0;
 };
 
 // Lines that can't be read are skipped, but left in the file.

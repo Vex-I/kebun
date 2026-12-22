@@ -6,7 +6,7 @@ namespace {
     const short FOREGROUND = 251; // light gray
     const short ACCENT = 84;     // green
     const short TRUNK = 0;
-    const short LEAF = 0;
+    const short LEAF = 154;
 
     bool manyColors = false;
 }

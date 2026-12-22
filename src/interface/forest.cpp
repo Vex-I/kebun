@@ -119,7 +119,7 @@ void Forest::drawMap(WINDOW* window) const {
         else
             renderer.render(tree.getBranches());
 
-        int attributes = COLOR_PAIR(PAIR_ACCENT) | (i == cursor ? A_BOLD : 0);
+        int attributes = COLOR_PAIR(PAIR_LEAF) | (i == cursor ? A_BOLD : 0);
         wattron(window, attributes);
         renderer.display(window, y, x);
         wattroff(window, attributes);
@@ -183,9 +183,9 @@ void Forest::drawCloseUp(WINDOW* window) const {
     else
         renderer.render(tree.getBranches());
 
-    wattron(window, COLOR_PAIR(PAIR_ACCENT));
+    wattron(window, COLOR_PAIR(PAIR_LEAF));
     renderer.display(window, 0, 0);
-    wattroff(window, COLOR_PAIR(PAIR_ACCENT));
+    wattroff(window, COLOR_PAIR(PAIR_LEAF));
 }
 
 void Forest::draw(WINDOW* window) {

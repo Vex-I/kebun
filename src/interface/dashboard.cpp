@@ -192,9 +192,9 @@ void Dashboard::drawForest(WINDOW* window) const {
     else if (!session.trees.empty())
         renderer.render(session.trees.back().getBranches());
 
-    wattron(window, COLOR_PAIR(PAIR_ACCENT));
+    wattron(window, COLOR_PAIR(PAIR_LEAF));
     renderer.display(window, 2, 1);
-    wattroff(window, COLOR_PAIR(PAIR_ACCENT));
+    wattroff(window, COLOR_PAIR(PAIR_LEAF));
 }
 
 void Dashboard::draw(WINDOW* window) {

@@ -49,8 +49,13 @@ using wasd, or jump to each one using the list.
 | --- | --- |
 | `w` / `a` / `s` / `d` | Move around the map. |
 | `j` / `k` | Jump to the next or previous tree in the list. |
-| `Enter` | Go back to the selected tree. |
+| `Enter` | Look at the selected tree up close. |
+| `c` | Center the map on the selected tree. |
 | `r` | Name the selected tree. An empty name takes it away. |
+
+Up close, the tree fills the map, beside its name, species, activity, and when
+it was grown. `j` / `k` go to the previous or next tree, and `Esc` or `Enter`
+goes back to the map.
 
 Starting a session plants a tree of a random species and seed, which grows as
 the timer goes on. Stopping the session early discards it.

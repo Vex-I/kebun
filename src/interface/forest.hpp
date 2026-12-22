@@ -4,12 +4,14 @@
 #include "widgets.hpp"
 #include "../session.hpp"
 
-// List of trees on the left, and the map they stand on at the right.
+// List of trees on the left, and the map they stand on at the right. Or, when
+// looking at one tree in detail, its info on the left and the tree at the right.
 class Forest : public Tab {
     private:
         Session& session;
         int cursor = 0;
         TextInput input; // for naming the selected tree
+        bool detailed = false; // looking at the selected tree up close
 
         // Center of the view. Follows the selected tree until moved by hand.
         Cell camera{0, 0};
@@ -25,6 +27,8 @@ class Forest : public Tab {
 
         void drawList(WINDOW* window) const;
         void drawMap(WINDOW* window) const;
+        void drawInfo(WINDOW* window) const;
+        void drawCloseUp(WINDOW* window) const;
 
     public:
         explicit Forest(Session& session): session(session) {}
@@ -33,7 +37,8 @@ class Forest : public Tab {
 
         std::string hints() const override {
             if (input.isOpen()) return input.line();
-            return "wasd move  j/k select  Enter go to tree  r name";
+            if (detailed) return "j/k previous/next  r name  Esc back";
+            return "wasd move  j/k select  Enter look closer  c center  r name";
         }
 
         bool capturesInput() const override { return input.isOpen(); }

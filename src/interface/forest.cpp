@@ -1,6 +1,7 @@
 #include "forest.hpp"
 
 #include <algorithm>
+#include <ctime>
 #include "widgets.hpp"
 #include "../renderer.hpp"
 #include "../theme.hpp"
@@ -51,7 +52,17 @@ void Forest::handleInput(int key) {
             break;
         case 'j': case KEY_DOWN: moveCursor(1); break;
         case 'k': case KEY_UP:   moveCursor(-1); break;
-        case '\n': case '\r': case KEY_ENTER: moveCursor(0); break;
+        case '\n': case '\r': case KEY_ENTER:
+            detailed = !detailed && count() > 0;
+            break;
+        case 27: case KEY_BACKSPACE: case 127: // Esc
+            detailed = false;
+            break;
+    }
+    if (detailed) return; // the map stays put while looking closer
+
+    switch (key) {
+        case 'c': moveCursor(0); break;
         case 'w': moveCamera(0, -1); break;
         case 'a': moveCamera(-1, 0); break;
         case 's': moveCamera(0, 1); break;
@@ -62,6 +73,7 @@ void Forest::handleInput(int key) {
 void Forest::update() {
     // The sapling is gone if its session is stopped.
     cursor = std::clamp(cursor, 0, std::max(0, count() - 1));
+    if (count() == 0) detailed = false;
 
     if (following && count() > 0) {
         Cell position = at(cursor).getPosition();
@@ -121,6 +133,61 @@ void Forest::drawMap(WINDOW* window) const {
     }
 }
 
+void Forest::drawInfo(WINDOW* window) const {
+    const Tree& tree = at(cursor);
+    drawFrame(window, "Tree", true);
+
+    std::string grown = "unknown";
+    if (isGrowing(cursor)) {
+        int percent = static_cast<int>(session.timer.progress() * 100);
+        grown = "growing, " + std::to_string(percent) + "%";
+    } else if (tree.getGrownAt()) {
+        char text[32];
+        std::time_t when = tree.getGrownAt();
+        std::tm local = *std::localtime(&when);
+        std::strftime(text, sizeof text, "%Y-%m-%d %H:%M", &local);
+        grown = text;
+    }
+
+    const std::pair<const char*, std::string> rows[] = {
+        {"Name", tree.getName().empty() ? "none, r to name" : tree.getName()},
+        {"Species", tree.getSpecies()},
+        {"Activity", tree.getActivity()},
+        {"Grown", grown},
+        {"Seed", std::to_string(tree.getSeed())},
+        {"Branches", std::to_string(tree.getBranches().size())},
+    };
+
+    // Values go beside their labels, or below them if the panel is narrow.
+    int width = getmaxx(window) - 4, bottom = getmaxy(window) - 1;
+    bool narrow = width < 22;
+    int valueX = narrow ? 4 : 12;
+    int y = 1;
+    for (const auto& [label, value] : rows) {
+        if (y + narrow >= bottom) return;
+        mvwaddnstr(window, y, 2, label, width);
+        if (narrow) ++y;
+        mvwaddnstr(window, y++, valueX, value.c_str(), std::max(0, width + 2 - valueX));
+    }
+
+    std::string position = "Tree " + std::to_string(cursor + 1) + " of " +
+                           std::to_string(count());
+    if (y + 1 < bottom) mvwaddnstr(window, y + 1, 2, position.c_str(), width);
+}
+
+void Forest::drawCloseUp(WINDOW* window) const {
+    const Tree& tree = at(cursor);
+    ASCIIRenderer renderer(getmaxx(window), getmaxy(window));
+    if (isGrowing(cursor))
+        renderer.render(tree.reveal(session.timer.progress()), tree.getBranches());
+    else
+        renderer.render(tree.getBranches());
+
+    wattron(window, COLOR_PAIR(PAIR_ACCENT));
+    renderer.display(window, 0, 0);
+    wattroff(window, COLOR_PAIR(PAIR_ACCENT));
+}
+
 void Forest::draw(WINDOW* window) {
     if (!checkSize(window)) return;
 
@@ -132,9 +199,15 @@ void Forest::draw(WINDOW* window) {
     WINDOW* frame = derwin(window, height, width - side, 0, side);
     WINDOW* map = derwin(window, height - 2, width - side - 2, 1, side + 1);
 
-    if (list) drawList(list);
-    if (frame) drawFrame(frame, "Map", false);
-    if (map) drawMap(map);
+    if (detailed) {
+        if (list) drawInfo(list);
+        if (frame) drawFrame(frame, at(cursor).label().c_str(), false);
+        if (map) drawCloseUp(map);
+    } else {
+        if (list) drawList(list);
+        if (frame) drawFrame(frame, "Map", false);
+        if (map) drawMap(map);
+    }
 
     for (WINDOW* panel : {list, map, frame})
         if (panel) delwin(panel);

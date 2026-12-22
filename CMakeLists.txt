@@ -27,3 +27,7 @@ add_executable(${PROJECT_NAME}
 target_include_directories(${PROJECT_NAME} PRIVATE ${CURSES_INCLUDE_DIRS})
 target_link_libraries(${PROJECT_NAME} PRIVATE ${CURSES_LIBRARIES})
 set_target_properties(${PROJECT_NAME} PROPERTIES OUTPUT_NAME kebun)
+
+include(GNUInstallDirs)
+install(TARGETS ${PROJECT_NAME} RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(FILES README.md docs/Usage.md DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/doc/kebun)

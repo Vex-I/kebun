@@ -1,6 +1,6 @@
 # Kebun 
 A pomodoro timer that creates a unique tree for each session that you complete.
-Inspired by [taman](www.github/harmoneer/taman), except I used procedurally
+Inspired by [harmoneer/taman](https://www.github.com/harmoneer/taman), except I used procedurally
 generated tree for each session.
 
 The trees generated here uses the Lindenmayer System, where, from a randomized
@@ -12,19 +12,23 @@ and split as time went on, but found the result lacking. This led me down to
 consider Weber-Penn Model, but I deem it too complex for such a simple app
 (might revisit it though.)
 
-
-
 ## Demo
 
-
+![demo](./docs/demo.gif)
 
 ## Usage
-Needs CMake, a C++20 compiler, and ncurses.
+Needs CMake, a C++20 compiler, and ncurses. To build and install the binary:
 
 ```sh
 cmake -B build
 cmake --build build
-./build/kebun
+cmake --install build --prefix ~/.local
+```
+
+Then run 
+
+```sh 
+kebun
 ```
 
 See [docs/Usage.md](docs/Usage.md) for the controls. Your trees and settings
